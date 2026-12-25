@@ -33,8 +33,21 @@ jobs:
       - name: Generate Gradle wrapper
         run: gradle wrapper --gradle-version 8.9 --distribution-type bin
 
+      - name: Check signing keystore
+        run: |
+          set -o pipefail
+          PASS=$(grep '^storePassword=' keystore.properties | cut -d= -f2-)
+          ls -l apptrade.keystore
+          keytool -list -keystore apptrade.keystore -storepass "$PASS" -alias apptrade 2>&1 | tail -4
+
       - name: Build signed release APK
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          if ! ./gradlew assembleRelease --stacktrace > build.log 2>&1; then
+            echo "::error::BUILD FAILED, last 45 log lines:"
+            tail -45 build.log | sed 's/^/::error::/'
+            exit 1
+          fi
+          tail -5 build.log
 
       - name: Prepare APK
         run: cp app/build/outputs/apk/release/app-release.apk apptrade.apk
