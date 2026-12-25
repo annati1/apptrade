@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing: keystore + passwords are in keystore.properties at the repo root.
+def signingPropsFile = rootProject.file('keystore.properties')
+def signingProps = new Properties()
+if (signingPropsFile.exists()) {
+    signingPropsFile.withInputStream { signingProps.load(it) }
+}
+
 android {
     namespace 'com.apptrade.app'
     compileSdk 35
@@ -14,8 +21,23 @@ android {
         versionName '1.0'
     }
 
+    signingConfigs {
+        if (signingPropsFile.exists()) {
+            release {
+                storeFile rootProject.file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+                storeType 'PKCS12'
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (signingPropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
         }
     }

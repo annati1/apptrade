@@ -1,4 +1,5 @@
 *.apk
+signing-secrets.txt
 .gradle/
 build/
 app/build/
