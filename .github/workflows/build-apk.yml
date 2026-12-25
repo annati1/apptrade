@@ -35,10 +35,15 @@ jobs:
 
       - name: Check signing keystore
         run: |
-          set -o pipefail
           PASS=$(grep '^storePassword=' keystore.properties | cut -d= -f2-)
-          ls -l apptrade.keystore
-          keytool -list -keystore apptrade.keystore -storepass "$PASS" -alias apptrade 2>&1 | tail -4
+          java -version 2>&1 | head -2 | sed 's/^/::warning::/'
+          if ! keytool -list -keystore apptrade.keystore -storepass "$PASS" -alias apptrade > keytool.log 2>&1; then
+            echo "::error::KEYTOOL FAILED:"
+            cat keytool.log | sed 's/^/::error::/'
+            exit 1
+          fi
+          echo "::warning::KEYTOOL OK"
+          cat keytool.log | sed 's/^/::warning::/'
 
       - name: Build signed release APK
         run: |
